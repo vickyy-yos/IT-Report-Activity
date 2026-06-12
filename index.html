@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IT Ops · Activity Report Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg: #F5F5F7;
+  --surface: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --sep: rgba(0,0,0,0.07);
+  --sep2: rgba(0,0,0,0.05);
+  --text: #1D1D1F;
+  --text2: #6E6E73;
+  --text3: #AEAEB2;
+  --blue: #007AFF;
+  --blue-lt: rgba(0,122,255,0.09);
+  --green: #34C759;
+  --green-lt: rgba(52,199,89,0.1);
+  --orange: #FF9500;
+  --orange-lt: rgba(255,149,0,0.1);
+  --red: #FF3B30;
+  --red-lt: rgba(255,59,48,0.1);
+  --purple: #AF52DE;
+  --purple-lt: rgba(175,82,222,0.1);
+  --amber: #FFD60A;
+  --amber-lt: rgba(255,214,10,0.12);
+  --cyan: #50B5FF;
+  --cyan-lt: rgba(80,181,255,0.1);
+  --r-xl: 20px;
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  --nav-w: 260px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
+  --shadow-float: 0 12px 40px rgba(0,0,0,0.08), 0 2px 10px rgba(0,0,0,0.04);
+}
+
+html { 
+  font-family: 'Inter', -apple-system, sans-serif; 
+  color: var(--text); 
+  font-size: 15px;
+  background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+  background-attachment: fixed;
+}
+body { min-height: 100vh; overflow-x: hidden; }
+
+.app { display:flex; min-height:100vh; position: relative; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: var(--nav-w); flex-shrink: 0;
+  position: fixed; left: 24px; top: 24px; bottom: 24px; z-index: 300;
+  display: flex; flex-direction: column;
+  padding: 32px 20px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-float);
+  overflow-y: auto;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
+.sidebar::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.15); }
+
+.sidebar-brand { display:flex; align-items:center; gap:12px; padding:0 8px; margin-bottom:40px; }
+.brand-icon { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg, var(--blue), #4A90E2); display:flex; align-items:center; justify-content:center; box-shadow: 0 4px 12px rgba(0,122,255,0.3); }
+.brand-icon svg { width:22px; height:22px; stroke:#fff; fill:none; stroke-width:2; }
+.brand-name { font-size:15px; font-weight:700; letter-spacing:-.3px; color:var(--text); }
+.brand-sub { font-size:11px; color:var(--text2); font-weight:500; margin-top:2px; }
+
+.nav-label { font-size:10px; font-weight:700; letter-spacing:1px; color:var(--text3); text-transform:uppercase; padding:0 12px; margin: 16px 0 8px 0; }
+.nav-item { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--r-md); cursor:pointer; transition:all .2s ease; color:var(--text2); border:none; background:transparent; width:100%; font-family:inherit; font-size:14px; font-weight:600; text-align:left; margin-bottom:4px; }
+.nav-item svg { width:18px; height:18px; flex-shrink:0; stroke:currentColor; fill:none; stroke-width:2; transition:transform .2s; }
+.nav-item:hover { background: rgba(255,255,255,0.8); color:var(--text); transform: translateX(4px); }
+.nav-item.active { background: #fff; color:var(--blue); box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+.nav-item.active svg { stroke:var(--blue); }
+
+.sidebar-footer { margin-top:auto; padding:16px; background: rgba(255,255,255,0.4); border-radius: 16px; border: 1px solid rgba(255,255,255,0.3); }
+.clock-display { font-size:24px; font-weight:300; letter-spacing:-1px; color:var(--text); line-height:1; }
+.clock-date { font-size:12px; color:var(--text2); margin-top:6px; font-weight:500; }
+
+/* ─── CONTENT ─── */
+.content { margin-left: calc(var(--nav-w) + 48px); flex:1; padding: 40px 40px 48px; max-width: 1400px; }
+.panel { display:none; animation: fade-in .3s ease; }
+.panel.active { display:block; }
+@keyframes fade-in { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; gap: 20px; }
+.page-meta { flex: 1; }
+.page-eyebrow { font-size:11.5px; font-weight:700; letter-spacing:1.5px; color:var(--blue); text-transform:uppercase; margin-bottom:8px; }
+.page-title { font-size:36px; font-weight:800; letter-spacing:-1px; color:var(--text); line-height:1.1; margin-bottom:6px; }
+.page-sub { font-size:15px; color:var(--text2); font-weight:400; }
+
+.page-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ─── CARDS ─── */
+.card, .stat-card, .chart-card, .kpi-box {
+  background: var(--surface);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--r-xl);
+  transition: transform .2s, box-shadow .2s;
+}
+
+/* ─── STATS GRID ─── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:32px; }
+.stat-card { padding:20px; position:relative; overflow:hidden; }
+.stat-card::after { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:var(--accent,var(--blue)); opacity:.8; }
+.stat-card:hover { transform:translateY(-4px); box-shadow:0 12px 32px rgba(0,0,0,0.08); }
+.stat-icon { font-size:28px; margin-bottom:12px; display:block; }
+.stat-val { font-size:32px; font-weight:800; letter-spacing:-1px; line-height:1; color:var(--text); }
+.stat-lbl { font-size:12px; color:var(--text2); font-weight:600; margin-top:6px; letter-spacing:.3px; text-transform: uppercase; }
+.stat-trend { font-size: 11px; color: var(--green); margin-top: 8px; font-weight: 600; }
+
+/* ─── SEARCH & FILTER ─── */
+.toolbar { display:flex; align-items:center; gap:12px; padding:20px 24px 12px; flex-wrap:wrap; }
+.search-box { position:relative; flex:1; min-width:240px; }
+.search-box svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:16px; height:16px; stroke:var(--text2); fill:none; stroke-width:2; }
+.search-input { width:100%; padding:12px 16px 12px 40px; background: rgba(255,255,255,0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: var(--r-md); font-size:14px; font-family:inherit; color:var(--text); outline:none; transition:all .2s; }
+.search-input:focus { background: #fff; box-shadow:0 0 0 3px rgba(0,122,255,.15); border-color: var(--blue); }
+.search-input::placeholder { color:var(--text3); }
+
+.filter-row { display:flex; gap:8px; overflow-x:auto; padding:0 24px 20px; scrollbar-width:none; }
+.filter-row::-webkit-scrollbar { display:none; }
+.chip { padding:8px 16px; border-radius:24px; border:1px solid rgba(0,0,0,0.04); font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; white-space:nowrap; background:rgba(255,255,255,0.6); color:var(--text2); transition:all .2s; flex-shrink:0; }
+.chip:hover { background:#fff; color:var(--text); transform:translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.chip.on { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 4px 12px rgba(0,122,255,.25); }
+
+/* ─── TABLE ─── */
+.card { margin-bottom: 24px; overflow:hidden; }
+.table-wrap { overflow-x:auto; }
+.act-table { width:100%; border-collapse:collapse; }
+.act-table th { padding:14px 24px; text-align:left; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text3); white-space:nowrap; background: rgba(0,0,0,0.02); border-bottom:1px solid var(--sep); }
+.act-table td { padding:16px 24px; border-bottom:1px solid var(--sep2); vertical-align:middle; }
+.act-table tbody tr { transition:background .15s; }
+.act-table tbody tr:hover { background:rgba(0,122,255,0.03); }
+.td-num { font-size:13px; color:var(--text3); width:40px; text-align:center; font-weight:600; }
+.td-title { font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px; max-width:280px; }
+.td-desc { font-size:13px; color:var(--text2); max-width:280px; margin-bottom: 6px; }
+.td-tech { font-size:12px; color:var(--text2); display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+.td-tech span { display:flex; align-items:center; gap:4px; background: rgba(0,122,255,0.08); padding: 4px 10px; border-radius: 12px; font-weight: 500; }
+.td-date { font-size:13px; font-weight: 500; color:var(--text); }
+.td-time { font-size:12px; color:var(--text3); margin-top:2px; }
+.td-loc { font-size:13px; font-weight: 500; color:var(--text); display:flex; align-items:center; gap:6px; }
+.td-loc svg { width:14px; height:14px; stroke:var(--text2); fill:none; stroke-width:2; }
+.act-btns { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+.act-btn { width:36px; height:36px; border-radius:var(--r-md); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; font-size: 12px; }
+.act-btn svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; }
+.btn-edit { background:var(--blue-lt); color:var(--blue); }
+.btn-edit:hover { background:rgba(0,122,255,.2); transform:scale(1.08); }
+.btn-del { background:var(--red-lt); color:var(--red); }
+.btn-del:hover { background:rgba(255,59,48,.2); transform:scale(1.08); }
+
+/* ─── DASHBOARD ─── */
+.dash-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:24px; }
+.kpi-box { padding:24px; position:relative; overflow:hidden; cursor: pointer; }
+.kpi-box::after { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:var(--kc,var(--blue)); }
+.kpi-box:hover { transform: translateY(-4px); }
+.kpi-val { font-size:36px; font-weight:800; letter-spacing:-1px; color:var(--text); line-height:1; margin-bottom:8px; }
+.kpi-lbl { font-size:12px; color:var(--text2); font-weight:600; letter-spacing:.3px; text-transform: uppercase; }
+.kpi-sub { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+.dash-grid { display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-bottom:20px; }
+.chart-card { padding:24px; }
+.chart-ttl { font-size:16px; font-weight:700; letter-spacing:-.3px; color:var(--text); margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; }
+.chart-ttl-sub { font-size:12px; color:var(--text3); font-weight:500; }
+.chart-h { position:relative; height:240px; }
+
+/* ─── PROGRESS ─── */
+.prog-item { margin-bottom:18px; }
+.prog-item:last-child { margin-bottom:0; }
+.prog-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.prog-name { font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; }
+.prog-num { font-size:13px; color:var(--text3); font-weight:500; }
+.prog-track { height:8px; background:rgba(0,0,0,0.05); border-radius:4px; overflow:hidden; }
+.prog-bar { height:100%; border-radius:4px; transition:width .8s cubic-bezier(.34,1.56,.64,1); }
+
+/* ─── TIMELINE ─── */
+.timeline-item { display:flex; gap:16px; padding-bottom:20px; position:relative; }
+.timeline-item:not(:last-child)::before { content:''; position:absolute; left:19px; top:38px; bottom:0; width:1px; background:var(--sep); }
+.tl-dot { width:38px; height:38px; border-radius:50%; border:2px solid var(--dc,var(--blue)); background:rgba(255,255,255,0.8); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+.tl-body { flex:1; padding-top:6px; }
+.tl-title { font-size:14px; font-weight:700; color:var(--text); margin-bottom:4px; max-width:350px; overflow: hidden; text-overflow: ellipsis; }
+.tl-meta { font-size:12px; color:var(--text3); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+/* ─── BADGE ─── */
+.badge { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:24px; font-size:12px; font-weight:600; letter-spacing:.2px; white-space:nowrap; }
+.badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.b-finish{background:var(--green-lt);color:var(--green)}
+.b-progress{background:var(--blue-lt);color:var(--blue)}
+.b-pending{background:var(--amber-lt);color:#B07E00}
+.b-hold{background:var(--purple-lt);color:var(--purple)}
+.b-cancel{background:var(--red-lt);color:var(--red)}
+.b-review{background:var(--orange-lt);color:var(--orange)}
+
+/* ─── BUTTONS ─── */
+.btn-primary { display:inline-flex; align-items:center; gap:8px; padding:12px 24px; background:linear-gradient(135deg, var(--blue), #4A90E2); color:#fff; border:none; border-radius:var(--r-md); font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; transition:all .2s; box-shadow: 0 4px 12px rgba(0,122,255,0.25); white-space:nowrap; }
+.btn-primary svg { width:18px; height:18px; stroke:#fff; fill:none; stroke-width:2.5; }
+.btn-primary:hover { box-shadow: 0 6px 16px rgba(0,122,255,0.35); transform:translateY(-2px); }
+.btn-primary:active { transform:scale(.98); }
+
+.btn-secondary { display:inline-flex; align-items:center; gap:8px; padding:11px 20px; background:rgba(0,122,255,0.08); color:var(--blue); border:1px solid rgba(0,122,255,0.15); border-radius:var(--r-md); font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.btn-secondary:hover { background:rgba(0,122,255,0.12); border-color:rgba(0,122,255,0.25); }
+
+/* ─── MODAL ─── */
+.modal-bg { display:none; position:fixed; inset:0; z-index:600; background:rgba(0,0,0,0); transition:background .3s backdrop-filter .3s; }
+.modal-bg.open { display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.2); backdrop-filter: blur(8px); }
+.modal-box { background:rgba(255,255,255,0.95); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 24px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; box-shadow: 0 20px 60px rgba(0,0,0,0.12); animation:pop-in .3s cubic-bezier(.34,1.56,.64,1); }
+.modal-box::-webkit-scrollbar { display:none; }
+@keyframes pop-in { from{opacity:0; transform:scale(.95) translateY(10px)} to{opacity:1; transform:scale(1) translateY(0)} }
+.modal-head { display:flex; align-items:center; justify-content:space-between; padding:24px 28px 16px; border-bottom: 1px solid var(--sep2); }
+.modal-title { font-size:18px; font-weight:700; letter-spacing:-.4px; }
+.modal-x { width:32px; height:32px; border-radius:50%; border:none; background:rgba(0,0,0,.05); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--text2); transition:background .2s; }
+.modal-x:hover { background:rgba(0,0,0,.1); color:var(--text); }
+.mform { padding:24px 28px 32px; }
+.mgroup { background:rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.04); border-radius:var(--r-lg); overflow:hidden; margin-bottom:16px; }
+.mrow { border-bottom:1px solid var(--sep2); display:flex; align-items:center; gap:12px; padding:14px 18px; }
+.mrow:last-child { border-bottom:none; }
+.mrow label { font-size:14px; font-weight:600; color:var(--text); min-width:100px; flex-shrink:0; }
+.mrow input, .mrow select, .mrow textarea { flex:1; border:none; outline:none; font-size:14px; font-family:inherit; color:var(--text); background:transparent; text-align:right; -webkit-appearance:none; appearance:none; }
+.mrow input::placeholder, .mrow textarea::placeholder { color:var(--text3); text-align:right; }
+.mrow-area { flex-direction:column; align-items:stretch; gap:10px; }
+.mrow-area textarea { text-align:left; resize:none; height:100px; line-height:1.6; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid var(--sep2); }
+.mrow-area textarea::placeholder { text-align:left; }
+.modal-save { width:100%; padding:16px; background:linear-gradient(135deg, var(--blue), #4A90E2); color:#fff; border:none; border-radius:var(--r-md); font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; margin-top:8px; box-shadow: 0 4px 12px rgba(0,122,255,0.25); transition:all .2s; }
+.modal-save:hover { box-shadow: 0 6px 16px rgba(0,122,255,0.35); transform:translateY(-2px); }
+
+/* ─── FLOATING NAV (MOBILE) ─── */
+.float-nav {
+  display:none;
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  z-index:400;
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  border-radius: 40px;
+  box-shadow: var(--shadow-float);
+  padding: 8px 12px;
+  gap: 8px;
+  align-items:center;
+  flex-direction: row;
+}
+.fnav-item { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 18px; border-radius:30px; cursor:pointer; border:none; background:transparent; font-family:inherit; color:var(--text2); transition:all .2s; }
+.fnav-item svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; }
+.fnav-item span { font-size:11px; font-weight:700; letter-spacing:.2px; }
+.fnav-item.active { background: #fff; color:var(--blue); box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+
+/* ─── TOAST NOTIFICATION ─── */
+.toast { position: fixed; bottom: 120px; right: 20px; background: rgba(0,0,0,0.8); color: #fff; padding: 14px 20px; border-radius: 12px; font-size: 13px; font-weight: 600; z-index: 700; animation: slide-in .3s ease; }
+@keyframes slide-in { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:768px) {
+  .sidebar { display:none; }
+  .content { margin-left:0; padding:20px 16px 120px; }
+  .float-nav { display:flex; }
+  .page-header { flex-direction: column; }
+  .page-title { font-size:28px; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+  .dash-grid { grid-template-columns: 1fr; }
+  .dash-kpi { grid-template-columns: repeat(2, 1fr); }
+  .act-table th { display: none; }
+  .act-table td { display: block; width: 100%; border: none; padding: 10px 16px; }
+  .act-table tr { display: block; border-bottom: 1px solid var(--sep); padding: 16px 0; margin-bottom: 8px; }
+  .td-num { display: none; }
+  .act-btns { justify-content: flex-start; margin-top: 12px; }
+  .modal-box { border-radius: 24px 24px 0 0; margin-top: auto; max-height: 95vh; }
+  .modal-bg.open { align-items: flex-end; }
+  .chart-h { height: 200px; }
+}
+@media(min-width:769px){
+  .dash-grid{grid-template-columns:3fr 2fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">IT Activity</div>
+      <div class="brand-sub">Pro Report</div>
+    </div>
+  </div>
+
+  <div class="nav-label">Menu Utama</div>
+  <button class="nav-item active" id="snav-log" onclick="switchTab('log')">
+    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+    Activity Log
+  </button>
+  <button class="nav-item" id="snav-dash" onclick="switchTab('dash')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" id="snav-report" onclick="switchTab('report')">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L20 4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    Report
+  </button>
+  
+  <div class="nav-label">Konfigurasi</div>
+  <button class="nav-item" id="snav-settings" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    Pengaturan
+  </button>
+
+  <div class="sidebar-footer">
+    <div class="clock-display" id="sidebarClock">--:--</div>
+    <div class="clock-date" id="sidebarDate">Loading...</div>
+  </div>
+</aside>
+
+<!-- ─── MAIN CONTENT ─── -->
+<main class="content">
+
+  <!-- ══ LOG PANEL ══ -->
+  <div class="panel active" id="panel-log">
+    <div class="page-header">
+      <div class="page-meta">
+        <div class="page-eyebrow">IT Operations</div>
+        <div class="page-title">Activity Log</div>
+        <div class="page-sub" id="pageDate">—</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn-secondary" onclick="exportToExcel()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Export
+        </button>
+        <button class="btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Tambah
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="search-input" id="searchInput" placeholder="Cari aktivitas, pengguna, teknisi..." oninput="renderList()">
+        </div>
+      </div>
+      <div class="filter-row" id="filterRow"></div>
+      <div class="table-wrap">
+        <table class="act-table">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Aktivitas & Klien</th>
+              <th>Waktu</th>
+              <th>Lokasi</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DASHBOARD PANEL ══ -->
+  <div class="panel" id="panel-dash">
+    <div class="page-eyebrow">Analytics</div>
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub">Insight real-time dari semua aktivitas tercatat</div>
+
+    <div class="dash-kpi" id="dashKpi"></div>
+
+    <div class="dash-grid">
+      <div class="chart-card">
+        <div class="chart-ttl">Tren 14 hari <span class="chart-ttl-sub">Total vs Selesai</span></div>
+        <div class="chart-h"><canvas id="cLine"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-ttl">Status Distribusi</div>
+        <div class="chart-h"><canvas id="cDonut"></canvas></div>
+      </div>
+    </div>
+
+    <div class="dash-grid" style="grid-template-columns:1fr 1fr">
+      <div class="chart-card">
+        <div class="chart-ttl">Volume per Status</div>
+        <div class="chart-h"><canvas id="cBar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-ttl">Top 5 Lokasi</div>
+        <div class="chart-h"><canvas id="cHbar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="chart-card">
+        <div class="chart-ttl">Completion Rate by Status</div>
+        <div id="progressWrap"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-ttl">Aktivitas Terkini</div>
+        <div id="timelineWrap" style="max-height:280px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ REPORT PANEL ══ -->
+  <div class="panel" id="panel-report">
+    <div class="page-eyebrow">Reports</div>
+    <div class="page-title">Data Summary</div>
+    <div class="page-sub">Laporan komprehensif aktivitas IT</div>
+
+    <div class="card" style="padding: 24px;">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 20px;">📊 Ringkasan Statistik</h3>
+      
+      <div id="reportSummary"></div>
+
+      <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--sep); display: flex; gap: 12px;">
+        <button class="btn-primary" onclick="exportToExcel()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Export ke Excel
+        </button>
+        <button class="btn-secondary" onclick="printReport()">
+          <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/></svg>
+          Print
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SETTINGS PANEL ══ -->
+  <div class="panel" id="panel-settings">
+    <div class="page-eyebrow">Konfigurasi</div>
+    <div class="page-title">Pengaturan</div>
+    <div class="page-sub">Kelola data master untuk kemudahan input data.</div>
+
+    <div class="card" style="padding: 32px;">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px;">📍 Daftar Lokasi</h3>
+      <p style="font-size: 13px; color: var(--text2); margin-bottom: 20px;">Lokasi ini akan otomatis muncul saat menambah aktivitas baru.</p>
+      
+      <div style="display: flex; gap: 12px; margin-bottom: 24px; max-width: 400px;">
+        <input type="text" id="newLocInput" class="search-input" placeholder="Misal: Server Room, Lantai 1...">
+        <button class="btn-primary" onclick="addSettingLoc()">Tambah</button>
+      </div>
+
+      <div class="filter-row" id="locSettingsList" style="padding: 0; flex-wrap: wrap;">
+      </div>
+
+      <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--sep);">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px;">⚙️ Database</h3>
+        <p style="font-size: 13px; color: var(--text2); margin-bottom: 16px;">Kelola data lokal Anda</p>
+        <button class="btn-secondary" onclick="clearAllData()" style="background: var(--red-lt); color: var(--red); border-color: rgba(255,59,48,.15);">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          Hapus Semua Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- ─── FLOATING NAV (MOBILE) ─── -->
+<nav class="float-nav" id="floatNav">
+  <button class="fnav-item active" id="fn-log" onclick="switchTab('log')">
+    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+    <span>Log</span>
+  </button>
+  <button class="fnav-item" id="fn-dash" onclick="switchTab('dash')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+    <span>Dash</span>
+  </button>
+  <button class="fnav-item" id="fn-report" onclick="switchTab('report')">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L20 4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span>Report</span>
+  </button>
+  <button class="fnav-item" id="fn-settings" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    <span>Set</span>
+  </button>
+</nav>
+
+<!-- ─── MODAL ─── -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Aktivitas Baru</div>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="mform">
+      <div class="mgroup">
+        <div class="mrow"><label>Aktivitas</label><input id="fTitle" type="text" placeholder="Kendala/Tugas IT..."></div>
+      </div>
+      
+      <div class="mgroup">
+        <div class="mrow">
+          <label>Pengguna</label>
+          <input id="fUser" type="text" placeholder="Nama Klien...">
+        </div>
+        <div class="mrow">
+          <label>Lokasi</label>
+          <input id="fLoc" type="text" list="locDataList" placeholder="Ketik atau pilih...">
+          <datalist id="locDataList"></datalist>
+        </div>
+      </div>
+
+      <div class="mgroup">
+        <div class="mrow"><label>Tanggal</label><input id="fDate" type="date"></div>
+        <div class="mrow"><label>Waktu</label><input id="fTime" type="time"></div>
+        <div class="mrow"><label>Teknisi</label><input id="fTech" type="text" placeholder="Nama Anda / Tim..."></div>
+      </div>
+
+      <div class="mgroup">
+        <div class="mrow">
+          <label>Status</label>
+          <select id="fStatus">
+            <option value="">Pilih Status</option>
+            <option value="pending">Pending</option>
+            <option value="progress">In Progress</option>
+            <option value="review">Review</option>
+            <option value="hold">On Hold</option>
+            <option value="finish">Finish</option>
+            <option value="cancel">Cancel</option>
+          </select>
+        </div>
+      </div>
+      <div class="mgroup">
+        <div class="mrow mrow-area">
+          <label>Catatan</label>
+          <textarea id="fDesc" placeholder="Langkah perbaikan yang dilakukan..."></textarea>
+        </div>
+      </div>
+      <button class="modal-save" onclick="saveActivity()">Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB = 'itops_v5';
+const SET_DB = 'itops_settings_v1';
+let editId=null, activeFilter='all';
+let charts={};
+
+const STATUS = {
+  pending:{label:'Pending',cls:'b-pending', icon:'⏳', color:'#B07E00', bg:'rgba(255,214,10,.1)', dc:'#FFD60A'},
+  progress:{label:'In Progress',cls:'b-progress', icon:'🔄', color:'#007AFF', bg:'rgba(0,122,255,.09)', dc:'#007AFF'},
+  finish:{label:'Finish',cls:'b-finish', icon:'✅', color:'#34C759', bg:'rgba(52,199,89,.1)', dc:'#34C759'},
+  cancel:{label:'Cancel',cls:'b-cancel', icon:'❌', color:'#FF3B30', bg:'rgba(255,59,48,.1)', dc:'#FF3B30'},
+  hold:{label:'On Hold',cls:'b-hold', icon:'⏸', color:'#AF52DE', bg:'rgba(175,82,222,.1)', dc:'#AF52DE'},
+  review:{label:'Review',cls:'b-review', icon:'🔍', color:'#FF9500', bg:'rgba(255,149,0,.1)', dc:'#FF9500'}
+};
+
+const CRT={finish:'#34C759',progress:'#007AFF',pending:'#FFD60A',hold:'#AF52DE',cancel:'#FF3B30',review:'#FF9500'};
+const TICK={color:'#6E6E73',font:{family:'Inter',size:11},padding:4};
+const GRID={color:'rgba(0,0,0,0.05)'};
+const FILTERS = [{k:'all',l:'Semua'}, ...Object.keys(STATUS).map(k=>({k,l:STATUS[k].label}))];
+
+function load(){try{return JSON.parse(localStorage.getItem(DB)||'[]')}catch{return[]}}
+function save(d){localStorage.setItem(DB,JSON.stringify(d))}
+function loadSettings(){try{return JSON.parse(localStorage.getItem(SET_DB)||'{"loc":["Server Room","Lantai 1","Ruang Meeting","Lantai 2","Ruang IT"]}')}catch{return {loc:[]}}}
+function saveSettings(d){localStorage.setItem(SET_DB,JSON.stringify(d))}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function showToast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function tick(){
+  const n = new Date();
+  document.getElementById('sidebarClock').textContent = n.toTimeString().slice(0,5);
+  const dStr = n.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('sidebarDate').textContent = dStr;
+  document.getElementById('pageDate').textContent = dStr;
+}
+tick(); setInterval(tick,15000);
+
+function switchTab(t){
+  ['log','dash','settings','report'].forEach(p=>{
+    document.getElementById('panel-'+p)?.classList.toggle('active', p===t);
+    document.getElementById('snav-'+p)?.classList.toggle('active', p===t);
+    document.getElementById('fn-'+p)?.classList.toggle('active', p===t);
+  });
+  if(t === 'settings') renderSettingsPage();
+  if(t === 'dash') refreshDash();
+  if(t === 'report') renderReport();
+}
+
+function renderSettingsPage() {
+  const s = loadSettings();
+  const list = document.getElementById('locSettingsList');
+  list.innerHTML = s.loc.map((l, idx) => `
+    <div class="chip" style="display:flex; align-items:center; gap:8px; background: #fff;">
+      📍 ${esc(l)} 
+      <span style="color:var(--red); font-size:16px; line-height:1; cursor:pointer;" onclick="delSettingLoc(${idx})">×</span>
+    </div>
+  `).join('');
+  updateDatalist();
+}
+
+function addSettingLoc() {
+  const inp = document.getElementById('newLocInput');
+  const val = inp.value.trim();
+  if(!val) { showToast('Masukkan nama lokasi'); return; }
+  const s = loadSettings();
+  if(!s.loc) s.loc = [];
+  if(!s.loc.includes(val)) {
+    s.loc.push(val);
+    saveSettings(s);
+    inp.value = '';
+    renderSettingsPage();
+    showToast('Lokasi ditambahkan');
+  } else {
+    showToast('Lokasi sudah ada');
+  }
+}
+
+function delSettingLoc(idx) {
+  const s = loadSettings();
+  s.loc.splice(idx, 1);
+  saveSettings(s);
+  renderSettingsPage();
+  showToast('Lokasi dihapus');
+}
+
+function clearAllData() {
+  if(confirm('Hapus semua data aktivitas? Tindakan ini tidak bisa dibatalkan!')) {
+    localStorage.removeItem(DB);
+    renderList();
+    renderStats();
+    showToast('Semua data dihapus');
+  }
+}
+
+function updateDatalist() {
+  const s = loadSettings();
+  const dl = document.getElementById('locDataList');
+  if(dl) {
+    dl.innerHTML = (s.loc||[]).map(l => `<option value="${esc(l)}">`).join('');
+  }
+}
+
+function renderFilters(){
+  document.getElementById('filterRow').innerHTML=FILTERS.map(f=>`
+    <button class="chip${activeFilter===f.k?' on':''}" onclick="setFilter('${f.k}')">${f.l}</button>
+  `).join('');
+}
+function setFilter(k){activeFilter=k;renderFilters();renderList()}
+
+function renderStats(){
+  const d=load();
+  const cfg=[
+    {label:'Total',icon:'📋',val:d.length,accent:'#007AFF'},
+    {label:'Selesai',icon:'✅',val:d.filter(x=>x.status==='finish').length,accent:'#34C759'},
+    {label:'Ongoing',icon:'🔄',val:d.filter(x=>x.status==='progress').length,accent:'#007AFF'},
+    {label:'Pending',icon:'⏳',val:d.filter(x=>x.status==='pending').length,accent:'#FFD60A'}
+  ];
+  document.getElementById('statsGrid').innerHTML=cfg.map(c=>`
+    <div class="stat-card" style="--accent:${c.accent}">
+      <span class="stat-icon">${c.icon}</span>
+      <div class="stat-val">${c.val}</div>
+      <div class="stat-lbl">${c.label}</div>
+    </div>
+  `).join('');
+}
+
+function renderList(){
+  const d=load();
+  const q=(document.getElementById('searchInput')?.value||'').toLowerCase().trim();
+  let rows=d.filter(x=>{
+    const mq=!q||x.title.toLowerCase().includes(q)||(x.user||'').toLowerCase().includes(q)||(x.location||'').toLowerCase().includes(q);
+    const ms=activeFilter==='all'||x.status===activeFilter;
+    return mq&&ms;
+  }).sort((a,b)=>new Date(b.date+'T'+b.time)-new Date(a.date+'T'+a.time));
+  
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML=rows.map((x,i)=>{
+    const sc=STATUS[x.status]||{label:x.status,cls:''};
+    const dt=x.date?new Date(x.date).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'—';
+    return`<tr>
+      <td class="td-num">${i+1}</td>
+      <td>
+        <div class="td-title">${esc(x.title)}</div>
+        <div class="td-tech">
+          <span>👤 ${esc(x.user || 'Belum diisi')}</span>
+          ${x.tech ? `<span>👨‍🔧 ${esc(x.tech)}</span>` : ''}
+        </div>
+      </td>
+      <td>
+        <div class="td-date">${dt}</div>
+        <div class="td-time">${x.time||'—'}</div>
+      </td>
+      <td>
+        <div class="td-loc">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          ${esc(x.location)}
+        </div>
+      </td>
+      <td><span class="badge ${sc.cls}">${sc.label}</span></td>
+      <td>
+        <div class="act-btns">
+          <button class="act-btn btn-edit" onclick="editAct('${x.id}')" title="Edit">✏️</button>
+          <button class="act-btn btn-del" onclick="delAct('${x.id}')" title="Hapus">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openModal(){
+  editId=null;
+  const n=new Date();
+  document.getElementById('fTitle').value='';
+  document.getElementById('fUser').value='';
+  document.getElementById('fDate').value=n.toISOString().slice(0,10);
+  document.getElementById('fTime').value=n.toTimeString().slice(0,5);
+  document.getElementById('fLoc').value='';
+  document.getElementById('fStatus').value='';
+  document.getElementById('fTech').value='';
+  document.getElementById('fDesc').value='';
+  document.getElementById('modalTitle').textContent='Aktivitas Baru';
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+
+function editAct(id){
+  const d=load().find(x=>x.id===id); if(!d)return;
+  editId=id;
+  ['fTitle','fUser','fDate','fTime','fLoc','fStatus','fTech','fDesc'].forEach(f=>{
+    const map={fTitle:'title',fUser:'user',fDate:'date',fTime:'time',fLoc:'location',fStatus:'status',fTech:'tech',fDesc:'desc'};
+    document.getElementById(f).value = d[map[f]]||'';
+  });
+  document.getElementById('modalTitle').textContent='Edit Aktivitas';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function saveActivity(){
+  const g = id => document.getElementById(id)?.value.trim()||'';
+  const title=g('fTitle'), user=g('fUser'), date=g('fDate'), time=g('fTime'), location=g('fLoc'), status=g('fStatus');
+  
+  if(!title||!date||!location||!status){ alert('Isi field wajib (Aktivitas, Tanggal, Lokasi, Status)'); return; }
+  
+  const data=load();
+  const entry={id:editId||uid(), title, user, date, time, location, status, tech:g('fTech'), desc:g('fDesc')};
+  
+  if(editId){ const i=data.findIndex(x=>x.id===editId); if(i>-1) data[i]={...data[i],...entry}; }
+  else{ data.push(entry); }
+  
+  save(data); 
+  
+  const s = loadSettings();
+  if(location && (!s.loc || !s.loc.includes(location))) {
+    if(!s.loc) s.loc = [];
+    s.loc.push(location);
+    saveSettings(s);
+    renderSettingsPage();
+  }
+
+  closeModal(); 
+  renderList(); 
+  renderStats();
+  showToast(editId ? 'Data diperbarui' : 'Data disimpan');
+  if(document.getElementById('panel-dash').classList.contains('active')) refreshDash();
+}
+
+function delAct(id){
+  if(confirm('Hapus aktivitas ini?')){
+    save(load().filter(x=>x.id!==id));
+    renderList(); renderStats();
+    showToast('Data dihapus');
+    if(document.getElementById('panel-dash').classList.contains('active')) refreshDash();
+  }
+}
+
+/* ── DASHBOARD CHARTS ── */
+function dChart(k){if(charts[k]){charts[k].destroy();delete charts[k]}}
+
+function refreshDash(){
+  const d=load();
+  renderDashKpi(d);
+  drawLine(d);
+  drawDonut(d);
+  drawBar(d);
+  drawHbar(d);
+  drawProgress(d);
+  drawTimeline(d);
+}
+
+function renderDashKpi(d){
+  const total=d.length;
+  const done=d.filter(x=>x.status==='finish').length;
+  const rate=total?Math.round(done/total*100):0;
+  const today=new Date().toISOString().slice(0,10);
+  const todayN=d.filter(x=>x.date===today).length;
+  const progress=d.filter(x=>x.status==='progress').length;
+  const el=document.getElementById('dashKpi');
+  if(!el)return;
+  el.innerHTML=[
+    {l:'Total Aktivitas',v:total,c:'#007AFF'},
+    {l:'Selesai',v:done,c:'#34C759'},
+    {l:'Completion',v:rate+'%',c:'#007AFF'},
+    {l:'Ongoing',v:progress,c:'#FF9500'},
+  ].map(k=>`<div class="kpi-box" style="--kc:${k.c}"><div class="kpi-val">${k.v}</div><div class="kpi-lbl">${k.l}</div></div>`).join('');
+}
+
+function drawLine(d){
+  dChart('line');
+  const labels=[],total=[],done=[];
+  for(let i=13;i>=0;i--){
+    const dt=new Date();dt.setDate(dt.getDate()-i);
+    const k=dt.toISOString().slice(0,10);
+    labels.push(dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}));
+    total.push(d.filter(x=>x.date===k).length);
+    done.push(d.filter(x=>x.date===k&&x.status==='finish').length);
+  }
+  const c=document.getElementById('cLine');if(!c)return;
+  charts.line=new Chart(c,{type:'line',data:{labels,datasets:[
+    {label:'Total',data:total,borderColor:'#007AFF',backgroundColor:'rgba(0,122,255,.1)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#007AFF',borderWidth:2.5},
+    {label:'Selesai',data:done,borderColor:'#34C759',backgroundColor:'rgba(52,199,89,.1)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#34C759',borderWidth:2.5}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{...TICK,usePointStyle:true,padding:16}}},scales:{x:{grid:{...GRID},ticks:{...TICK,maxTicksLimit:7}},y:{grid:{...GRID},ticks:{...TICK,stepSize:1},beginAtZero:true}}}});
+}
+
+function drawDonut(d){
+  dChart('donut');
+  const keys=Object.keys(STATUS);
+  const c=document.getElementById('cDonut');if(!c)return;
+  charts.donut=new Chart(c,{type:'doughnut',data:{labels:keys.map(k=>STATUS[k].label),datasets:[{data:keys.map(k=>d.filter(x=>x.status===k).length),backgroundColor:keys.map(k=>CRT[k]+'CC'),borderWidth:3, borderColor:'#ffffff', hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{...TICK,padding:12,usePointStyle:true}}}}});
+}
+
+function drawBar(d){
+  dChart('bar');
+  const keys=Object.keys(STATUS);
+  const c=document.getElementById('cBar');if(!c)return;
+  charts.bar=new Chart(c,{type:'bar',data:{labels:keys.map(k=>STATUS[k].label),datasets:[{data:keys.map(k=>d.filter(x=>x.status===k).length),backgroundColor:keys.map(k=>CRT[k]+'BB'),borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:TICK},y:{grid:{...GRID},ticks:{...TICK,stepSize:1},beginAtZero:true}}}});
+}
+
+function drawHbar(d){
+  dChart('hbar');
+  const map={};d.forEach(x=>{const l=x.location||'Unknown';map[l]=(map[l]||0)+1});
+  const sorted=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const c=document.getElementById('cHbar');if(!c)return;
+  charts.hbar=new Chart(c,{type:'bar',data:{labels:sorted.map(([l])=>l.length>20?l.slice(0,18)+'…':l),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:['#007AFF','#34C759','#FF9500','#AF52DE','#FF3B30'].slice(0,sorted.length),borderRadius:6,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{...GRID},ticks:{...TICK,stepSize:1},beginAtZero:true},y:{grid:{display:false},ticks:TICK}}}});
+}
+
+function drawProgress(d){
+  const total=d.length;
+  const el=document.getElementById('progressWrap');if(!el)return;
+  if(!total){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0">Belum ada data</p>';return}
+  el.innerHTML=Object.keys(STATUS).map(k=>{
+    const cnt=d.filter(x=>x.status===k).length;
+    const pct=Math.round(cnt/total*100);
+    return`<div class="prog-item">
+      <div class="prog-row">
+        <span class="prog-name">${STATUS[k].icon} ${STATUS[k].label}</span>
+        <span class="prog-num">${cnt} · ${pct}%</span>
+      </div>
+      <div class="prog-track"><div class="prog-bar" style="width:${pct}%;background:${CRT[k]}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function drawTimeline(d){
+  const el=document.getElementById('timelineWrap');if(!el)return;
+  const items=[...d].sort((a,b)=>new Date(b.date+'T'+b.time)-new Date(a.date+'T'+a.time)).slice(0,6);
+  if(!items.length){el.innerHTML='<p style="color:var(--text3);font-size:13px;padding:16px 0">Belum ada aktivitas</p>';return}
+  el.innerHTML=items.map(x=>{
+    const sc=STATUS[x.status]||{icon:'●',color:'#8E8E93',dc:'#8E8E93',cls:''};
+    const dt=x.date?new Date(x.date).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):'—';
+    return`<div class="timeline-item">
+      <div class="tl-dot" style="--dc:${sc.dc}">${sc.icon}</div>
+      <div class="tl-body">
+        <div class="tl-title">${esc(x.title)}</div>
+        <div class="tl-meta">
+          <span>${dt} ${x.time||''}</span>
+          ${x.user ? `<span>👤 ${esc(x.user)}</span>` : ''}
+          <span class="badge ${sc.cls}">${STATUS[x.status]?.label||x.status}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderReport() {
+  const d = load();
+  const total = d.length;
+  const byStatus = {};
+  Object.keys(STATUS).forEach(s => byStatus[s] = d.filter(x => x.status === s).length);
+  
+  const html = `
+    <table style="width: 100%; border-collapse: collapse;">
+      <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--sep);">
+        <td style="padding: 12px; font-weight: 700;">Metrik</td>
+        <td style="padding: 12px; font-weight: 700; text-align: right;">Jumlah</td>
+        <td style="padding: 12px; font-weight: 700; text-align: right;">Persentase</td>
+      </tr>
+      ${Object.keys(STATUS).map(k => `
+        <tr style="border-bottom: 1px solid var(--sep);">
+          <td style="padding: 12px;">${STATUS[k].icon} ${STATUS[k].label}</td>
+          <td style="padding: 12px; text-align: right; font-weight: 600;">${byStatus[k]}</td>
+          <td style="padding: 12px; text-align: right; color: var(--text2);">${total > 0 ? Math.round(byStatus[k]/total*100) : 0}%</td>
+        </tr>
+      `).join('')}
+      <tr style="background: rgba(0,0,0,0.02);">
+        <td style="padding: 12px; font-weight: 700;">Total</td>
+        <td style="padding: 12px; text-align: right; font-weight: 700;">${total}</td>
+        <td style="padding: 12px; text-align: right; font-weight: 700;">100%</td>
+      </tr>
+    </table>
+  `;
+  document.getElementById('reportSummary').innerHTML = html;
+}
+
+function exportToExcel() {
+  const d = load();
+  if (!d.length) { showToast('Tidak ada data untuk diexport'); return; }
+  
+  const ws_data = [
+    ['No', 'Aktivitas', 'Pengguna', 'Teknisi', 'Lokasi', 'Tanggal', 'Waktu', 'Status', 'Catatan'],
+    ...d.map((x, i) => [i+1, x.title, x.user||'', x.tech||'', x.location, x.date, x.time||'', STATUS[x.status]?.label||x.status, x.desc||''])
+  ];
+  
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Aktivitas');
+  XLSX.writeFile(wb, `IT-Activity-Report-${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('File exported');
+}
+
+function printReport() {
+  const d = load();
+  const w = window.open('', 'Print Report');
+  w.document.write(`<html><head><title>IT Activity Report</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:10px;text-align:left}</style></head><body>`);
+  w.document.write(`<h2>IT Activity Report</h2><p>Report Date: ${new Date().toLocaleDateString('id-ID')}</p>`);
+  w.document.write('<table><tr><th>No</th><th>Aktivitas</th><th>Pengguna</th><th>Lokasi</th><th>Status</th><th>Tanggal</th></tr>');
+  d.forEach((x, i) => {
+    w.document.write(`<tr><td>${i+1}</td><td>${x.title}</td><td>${x.user||''}</td><td>${x.location}</td><td>${STATUS[x.status]?.label||x.status}</td><td>${x.date}</td></tr>`);
+  });
+  w.document.write('</table></body></html>');
+  w.document.close();
+  w.print();
+}
+
+/* INIT */
+updateDatalist();
+renderFilters();
+renderStats();
+renderList();
+</script>
+</body>
+</html>
